@@ -50,7 +50,8 @@ On first start, choose a VNC password when prompted. VNC's password format
 supports at most 8 characters; use 6–8 characters. The password file is stored
 with owner-only permissions outside the repository.
 
-Open the **noVNC web page**:
+Open the **noVNC web page**. The root page on port 6080 redirects to the
+desktop client:
 
 ```text
 http://localhost:6080/vnc.html?autoconnect=true&resize=scale
@@ -58,9 +59,17 @@ http://localhost:6080/vnc.html?autoconnect=true&resize=scale
 
 Port `6080` is the browser-based desktop. Port `5900` is the raw VNC protocol
 for VNC client applications, not a web page. In GitHub Codespaces, forward
-port 6080 as **private** and open its forwarded HTTPS URL ending in
-`/vnc.html?autoconnect=true&resize=scale`. Be signed in to GitHub to use the
-private forwarded URL. Do not expose the VNC or BrowserOS control ports publicly.
+port 6080 as **private** and open its forwarded HTTPS URL; the root URL redirects
+to the desktop client. Be signed in to GitHub to use the private forwarded URL.
+
+Port `9200` is BrowserOS's health/control endpoint, not the desktop UI. Its root
+may return `404`; the health endpoint used by the launcher is
+`http://localhost:9200/system/health`. Do not forward or expose port 9200, or
+the raw VNC port, publicly.
+
+Within the remote desktop, press **Ctrl+Alt+B** to reopen BrowserOS if its
+window is closed. Focus the noVNC desktop first so the shortcut is sent to
+Openbox.
 
 ## Management
 

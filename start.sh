@@ -6,6 +6,7 @@ readonly APP_PATH="${BROWSEROS_APPIMAGE:-${HOME}/Applications/BrowserOS.AppImage
 readonly PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly STATE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/browseros-vnc"
 readonly CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/browseros-vnc"
+readonly NOVNC_RUNTIME_WEB_ROOT="${STATE_DIR}/novnc-web"
 readonly DISPLAY_NAME="${BROWSEROS_DISPLAY:-:99}"
 readonly DISPLAY_WIDTH="${DISPLAY_WIDTH:-1280}"
 readonly DISPLAY_HEIGHT="${DISPLAY_HEIGHT:-720}"
@@ -53,6 +54,13 @@ done
 mkdir -p "$STATE_DIR" "$CONFIG_DIR"
 chmod 0700 "$CONFIG_DIR"
 mkdir -p "$(dirname -- "$VNC_PASSWORD_FILE")"
+mkdir -p "$NOVNC_RUNTIME_WEB_ROOT"
+for asset in "$NOVNC_WEB_ROOT"/*; do
+    [[ -e "$asset" ]] || continue
+    [[ "${asset##*/}" == index.html ]] && continue
+    ln -sfn "$asset" "$NOVNC_RUNTIME_WEB_ROOT/${asset##*/}"
+done
+cp "$PROJECT_DIR/novnc-index.html" "$NOVNC_RUNTIME_WEB_ROOT/index.html"
 
 if [[ -f "$STATE_DIR/xvfb.pid" ]] && pid_is_running "$(cat "$STATE_DIR/xvfb.pid")"; then
     if "$PROJECT_DIR/status.sh" >/dev/null 2>&1; then
@@ -125,10 +133,10 @@ done
 start_group openbox openbox --sm-disable
 start_group vnc x11vnc -display "$DISPLAY_NAME" -forever -shared -localhost \
     -rfbport "$VNC_PORT" -rfbauth "$VNC_PASSWORD_FILE" -desktop BrowserOS -noxdamage
-start_group novnc websockify --web="$NOVNC_WEB_ROOT" --heartbeat=30 \
+start_group novnc websockify --web="$NOVNC_RUNTIME_WEB_ROOT" --heartbeat=30 \
     "$NOVNC_BIND_ADDRESS:$NOVNC_PORT" "127.0.0.1:$VNC_PORT"
 
-start_group browseros "$APP_PATH" --disable-gpu --disable-dev-shm-usage --no-first-run
+"$PROJECT_DIR/reopen-browseros.sh"
 
 ready=0
 for _ in {1..60}; do
