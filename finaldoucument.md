@@ -21,8 +21,8 @@ The desktop stack is:
   verifies that the download is an ELF executable, and installs it at
   `~/Applications/BrowserOS.AppImage`.
 - [`start.sh`](./start.sh) checks prerequisites, prepares the noVNC web root,
-  prompts for a VNC password on first use, starts the virtual desktop services
-  and BrowserOS, and checks service health.
+  prompts for a VNC password on first use, configures the Openbox shortcut,
+  starts the virtual desktop services and BrowserOS, and checks service health.
 - [`reopen-browseros.sh`](./reopen-browseros.sh) launches or reopens BrowserOS
   while maintaining the process ID and log used by the management scripts.
 - [`status.sh`](./status.sh) checks the processes and health endpoints.
@@ -34,11 +34,12 @@ The desktop stack is:
 
 ## Installation and use
 
-Install the system packages documented in the README, then run:
+In a new Codespace, the dev-container configuration automatically forwards
+port 6080 privately and ignores ports 5900 and 9200. From the repository root,
+run this single command in the terminal:
 
 ```bash
-./install.sh
-./start.sh
+sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
 ```
 
 On first start, choose and confirm a VNC password of 6–8 characters. VNC
@@ -60,7 +61,8 @@ The root page redirects to
 
 ## Ports and security
 
-- **6080** — browser-based noVNC desktop. Keep the Codespaces forward private.
+- **6080** — browser-based noVNC desktop. New Codespaces automatically forward
+  this port privately.
 - **5900** — raw VNC protocol for VNC clients, not a web page. Do not expose it
   publicly.
 - **9200** — BrowserOS health/control endpoint, not the desktop UI. The root
@@ -91,7 +93,8 @@ port forwarding and appropriate host access controls.
 1. Added a noVNC root redirect so opening the forwarded port 6080 URL no longer
    shows a directory listing.
 2. Added an Openbox **Ctrl+Alt+B** binding and the `reopen-browseros.sh` helper
-   so BrowserOS can be relaunched without restarting the virtual desktop.
+   so BrowserOS can be relaunched without restarting the virtual desktop. The
+   launcher configures the binding on first use in a new Codespace.
 3. Updated the README with the shortcut and clarified that port 9200 is a
    health/control endpoint rather than a browser UI.
 4. In the current Codespace, installed the missing `fuse` and

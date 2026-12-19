@@ -18,17 +18,12 @@ open tabs modest for the smoothest experience.
 
 ## Install
 
-Install the system packages on Ubuntu 24.04:
+For a new Codespace, the repository's dev-container configuration automatically
+forwards port 6080 privately and ignores the raw VNC and BrowserOS control
+ports. From the repository root, run this single command in the terminal:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y ca-certificates curl libfuse2t64 novnc openbox websockify x11vnc xvfb
-```
-
-Then download the official **original** BrowserOS AppImage:
-
-```bash
-./install.sh
+sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
 ```
 
 The AppImage is stored in `~/Applications/BrowserOS.AppImage`, outside the
@@ -48,7 +43,8 @@ license and terms.
 
 On first start, choose a VNC password when prompted. VNC's password format
 supports at most 8 characters; use 6–8 characters. The password file is stored
-with owner-only permissions outside the repository.
+with owner-only permissions outside the repository. The launcher also installs
+the **Ctrl+Alt+B** BrowserOS shortcut in the per-user Openbox configuration.
 
 Open the **noVNC web page**. The root page on port 6080 redirects to the
 desktop client:
@@ -57,10 +53,11 @@ desktop client:
 http://localhost:6080/vnc.html?autoconnect=true&resize=scale
 ```
 
-Port `6080` is the browser-based desktop. Port `5900` is the raw VNC protocol
-for VNC client applications, not a web page. In GitHub Codespaces, forward
-port 6080 as **private** and open its forwarded HTTPS URL; the root URL redirects
-to the desktop client. Be signed in to GitHub to use the private forwarded URL.
+Port `6080` is the browser-based desktop and is automatically forwarded as
+**private** in new Codespaces. Open it from the Codespaces Ports tab; the root
+URL redirects to the desktop client. Be signed in to GitHub to use the private
+forwarded URL. Port `5900` is the raw VNC protocol for VNC client applications,
+not a web page, and is configured not to auto-forward.
 
 Port `9200` is BrowserOS's health/control endpoint, not the desktop UI. Its root
 may return `404`; the health endpoint used by the launcher is

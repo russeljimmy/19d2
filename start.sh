@@ -6,6 +6,8 @@ readonly APP_PATH="${BROWSEROS_APPIMAGE:-${HOME}/Applications/BrowserOS.AppImage
 readonly PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly STATE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/browseros-vnc"
 readonly CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/browseros-vnc"
+readonly OPENBOX_CONFIG_FILE="${XDG_CONFIG_HOME:-${HOME}/.config}/openbox/rc.xml"
+readonly REOPEN_COMMAND_LINK="${HOME}/.local/bin/reopen-browseros"
 readonly NOVNC_RUNTIME_WEB_ROOT="${STATE_DIR}/novnc-web"
 readonly DISPLAY_NAME="${BROWSEROS_DISPLAY:-:99}"
 readonly DISPLAY_WIDTH="${DISPLAY_WIDTH:-1280}"
@@ -33,6 +35,48 @@ die() {
 
 require_command() {
     command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"
+}
+
+ensure_openbox_shortcut() {
+    local temporary_config
+    mkdir -p "${OPENBOX_CONFIG_FILE%/*}" "${HOME}/.local/bin"
+    if [[ -e "$REOPEN_COMMAND_LINK" && ! -L "$REOPEN_COMMAND_LINK" ]]; then
+        die "Cannot install BrowserOS shortcut helper; path already exists: $REOPEN_COMMAND_LINK"
+    fi
+    ln -sfn "$PROJECT_DIR/reopen-browseros.sh" "$REOPEN_COMMAND_LINK"
+
+    if [[ ! -f "$OPENBOX_CONFIG_FILE" ]]; then
+        [[ -f /etc/xdg/openbox/rc.xml ]] || die 'Default Openbox configuration not found.'
+        cp /etc/xdg/openbox/rc.xml "$OPENBOX_CONFIG_FILE"
+    fi
+
+    if ! grep -Fq '<keybind key="C-A-b">' "$OPENBOX_CONFIG_FILE"; then
+        temporary_config="$(mktemp "${OPENBOX_CONFIG_FILE}.XXXXXX")"
+        if ! awk '
+            /<keyboard>/ && !inserted {
+                print
+                print "  <keybind key=\"C-A-b\">"
+                print "    <action name=\"Execute\">"
+                print "      <command>/bin/bash -lc \"$HOME/.local/bin/reopen-browseros\"</command>"
+                print "    </action>"
+                print "  </keybind>"
+                inserted = 1
+                next
+            }
+            { print }
+            END { if (!inserted) exit 1 }
+        ' "$OPENBOX_CONFIG_FILE" >"$temporary_config"; then
+            rm -f "$temporary_config"
+            die "Could not add the BrowserOS shortcut to $OPENBOX_CONFIG_FILE"
+        fi
+        chmod --reference="$OPENBOX_CONFIG_FILE" "$temporary_config"
+        mv -f "$temporary_config" "$OPENBOX_CONFIG_FILE"
+    fi
+
+    if [[ -f "$STATE_DIR/openbox.pid" ]] && pid_is_running "$(cat "$STATE_DIR/openbox.pid")"; then
+        DISPLAY="$DISPLAY_NAME" openbox --reconfigure ||
+            die "Could not reload Openbox configuration: $OPENBOX_CONFIG_FILE"
+    fi
 }
 
 pid_is_running() {
@@ -87,6 +131,7 @@ if [[ ! -s "$VNC_PASSWORD_FILE" ]]; then
     unset password confirmation
 fi
 chmod 0600 "$VNC_PASSWORD_FILE"
+ensure_openbox_shortcut
 
 export DISPLAY="$DISPLAY_NAME"
 export XDG_SESSION_TYPE=x11
