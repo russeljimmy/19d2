@@ -42,11 +42,16 @@ run this single command in the terminal:
 sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
 ```
 
-On first start, choose and confirm a VNC password of 6–8 characters. VNC
-supports at most 8 characters. The saved credential is outside the repository
-under `~/.config/browseros-vnc/vnc.passwd`; the configuration directory is
-restricted to the owner, as is the password file. Subsequent starts reuse it.
-Do not use a password that protects other accounts.
+On first start, the launcher uses the `BROWSEROS_VNC_PASSWORD` environment
+variable if present; otherwise it asks for a password interactively. To avoid
+the terminal prompt in a new Codespace, add a GitHub Codespaces secret named
+`BROWSEROS_VNC_PASSWORD` for the repository with a 6–8 character value. VNC
+supports at most 8 characters. The launcher uses the secret only to create the
+private VNC password file and removes it from its environment; noVNC still asks
+for that password when you connect. The saved credential is outside the
+repository under `~/.config/browseros-vnc/vnc.passwd`, with owner-only
+permissions. Subsequent starts reuse it. Do not use a password that protects
+other accounts.
 
 Open the noVNC desktop at:
 
@@ -97,10 +102,11 @@ port forwarding and appropriate host access controls.
    launcher configures the binding on first use in a new Codespace.
 3. Updated the README with the shortcut and clarified that port 9200 is a
    health/control endpoint rather than a browser UI.
-4. In the current Codespace, installed the missing `fuse` and
-   `libasound2t64` runtime packages so the AppImage could launch. The VNC
-   credential was configured outside the repository; its value is not recorded
-   here.
+4. Added support for a Codespaces secret to avoid interactive terminal
+   password entry in fresh Codespaces. In the current Codespace, installed the
+   missing `fuse` and `libasound2t64` runtime packages so the AppImage could
+   launch. The VNC credential was configured outside the repository; its value
+   is not recorded here.
 
 Shell syntax, the noVNC redirect, the Openbox configuration, and the running
 desktop health checks were verified after these changes.

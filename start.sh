@@ -116,20 +116,29 @@ if [[ -f "$STATE_DIR/xvfb.pid" ]] && pid_is_running "$(cat "$STATE_DIR/xvfb.pid"
 fi
 
 if [[ ! -s "$VNC_PASSWORD_FILE" ]]; then
-    [[ -t 0 ]] || die "No VNC password file found at $VNC_PASSWORD_FILE; run ./start.sh in a terminal once to set one."
-    while true; do
-        read -r -s -p 'Choose a VNC password (6-8 characters): ' password
-        printf '\n'
-        read -r -s -p 'Confirm VNC password: ' confirmation
-        printf '\n'
-        if [[ "$password" == "$confirmation" && "${#password}" -ge 6 && "${#password}" -le 8 ]]; then
-            break
-        fi
-        printf 'Passwords must match and contain 6-8 characters.\n' >&2
-    done
+    password="${BROWSEROS_VNC_PASSWORD:-}"
+    unset BROWSEROS_VNC_PASSWORD
+    if [[ -n "$password" ]]; then
+        [[ "${#password}" -ge 6 && "${#password}" -le 8 ]] ||
+            die 'BROWSEROS_VNC_PASSWORD must contain 6-8 characters.'
+    else
+        [[ -t 0 ]] ||
+            die "No VNC password file found at $VNC_PASSWORD_FILE; configure the BROWSEROS_VNC_PASSWORD Codespaces secret or run ./start.sh in a terminal."
+        while true; do
+            read -r -s -p 'Choose a VNC password (6-8 characters): ' password
+            printf '\n'
+            read -r -s -p 'Confirm VNC password: ' confirmation
+            printf '\n'
+            if [[ "$password" == "$confirmation" && "${#password}" -ge 6 && "${#password}" -le 8 ]]; then
+                break
+            fi
+            printf 'Passwords must match and contain 6-8 characters.\n' >&2
+        done
+    fi
     x11vnc -storepasswd "$password" "$VNC_PASSWORD_FILE" >/dev/null
     unset password confirmation
 fi
+unset BROWSEROS_VNC_PASSWORD
 chmod 0600 "$VNC_PASSWORD_FILE"
 ensure_openbox_shortcut
 

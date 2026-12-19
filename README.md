@@ -46,6 +46,12 @@ supports at most 8 characters; use 6–8 characters. The password file is stored
 with owner-only permissions outside the repository. The launcher also installs
 the **Ctrl+Alt+B** BrowserOS shortcut in the per-user Openbox configuration.
 
+To avoid the terminal password prompt in a new Codespace, create a GitHub
+Codespaces secret named `BROWSEROS_VNC_PASSWORD` for this repository. Set its
+value to a VNC password of 6–8 characters. The launcher uses it to create the
+private VNC password file and removes it from its environment; noVNC still asks
+for the password when you connect. The secret value is never stored in Git.
+
 Open the **noVNC web page**. The root page on port 6080 redirects to the
 desktop client:
 
