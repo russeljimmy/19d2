@@ -39,8 +39,13 @@ port 6080 privately and ignores ports 5900 and 9200. From the repository root,
 run this single command in the terminal:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
+sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 libnss3 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
 ```
+
+The launcher runs the AppImage with `--appimage-extract-and-run` for containers
+without `/dev/fuse`. If the container also blocks unprivileged user
+namespaces, it passes Chromium's `--no-sandbox` option; this permits launch but
+reduces browser-process isolation.
 
 On first start, the launcher uses the `BROWSEROS_VNC_PASSWORD` environment
 variable if present; otherwise it asks for a password interactively. To avoid
@@ -107,6 +112,9 @@ port forwarding and appropriate host access controls.
    missing `fuse` and `libasound2t64` runtime packages so the AppImage could
    launch. The VNC credential was configured outside the repository; its value
    is not recorded here.
+5. Added AppImage extraction mode for Codespaces without FUSE access, included
+   the missing `libnss3` runtime dependency in the install command, and made
+   the launcher use `--no-sandbox` only when user namespaces are unavailable.
 
 Shell syntax, the noVNC redirect, the Openbox configuration, and the running
 desktop health checks were verified after these changes.

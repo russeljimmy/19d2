@@ -23,7 +23,7 @@ forwards port 6080 privately and ignores the raw VNC and BrowserOS control
 ports. From the repository root, run this single command in the terminal:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
+sudo apt-get update && sudo apt-get install -y ca-certificates curl fuse libasound2t64 libfuse2t64 libnss3 novnc openbox websockify x11vnc xvfb && ./install.sh && ./start.sh
 ```
 
 The AppImage is stored in `~/Applications/BrowserOS.AppImage`, outside the
@@ -90,13 +90,17 @@ the host firewall / private port forwarding.
 The display defaults to `1280x720x24` to limit rendering and framebuffer work.
 Override it with `BROWSEROS_DISPLAY` (for example `:99`),
 `DISPLAY_WIDTH`, `DISPLAY_HEIGHT`, and `DISPLAY_DEPTH`. BrowserOS starts with
-GPU acceleration disabled for virtual-display compatibility; it otherwise
-uses the normal browser sandbox.
+GPU acceleration disabled for virtual-display compatibility and uses its normal
+sandbox when unprivileged user namespaces are available.
 
 ## Troubleshooting
 
-- **AppImage cannot start:** confirm `libfuse2t64` is installed and that the
-  AppImage is executable (`chmod +x ~/Applications/BrowserOS.AppImage`).
+- **AppImage cannot start:** the launcher uses AppImage's
+  `--appimage-extract-and-run` mode because Codespaces containers may not have
+  access to `/dev/fuse`, even when `libfuse2t64` is installed. Confirm that the
+  AppImage is executable (`chmod +x ~/Applications/BrowserOS.AppImage`). It
+  also uses Chromium's `--no-sandbox` option only when the container blocks
+  unprivileged user namespaces; this reduces browser-process isolation.
 - **Port already in use:** stop the old service or select another noVNC port
   with `NOVNC_PORT`. The raw VNC port is configurable with `VNC_PORT`.
 - **Blank/slow desktop:** check `~/.cache/browseros-vnc/` logs; try a smaller
